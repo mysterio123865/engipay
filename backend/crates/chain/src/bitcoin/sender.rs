@@ -410,7 +410,8 @@ impl<S: BitcoinSigner> BitcoinWithdrawalSender<S> {
     /// - [`BitcoinSenderError::MainnetRefused`] if the signer refuses mainnet
     /// - [`BitcoinSenderError::InsufficientFunds`] if UTXOs cannot cover amount + fee
     /// - [`BitcoinSenderError::BroadcastRejected`] if the network rejects the transaction
-    /// - [`BitcoinSenderError::BroadcastUnavailable`] if Esplora cannot be reached or is rate-limiting requests
+    /// - [`BitcoinSenderError::BroadcastUnavailable`] if Esplora cannot be reached
+    ///   or is rate-limiting requests
     pub async fn send_withdrawal(
         &self,
         request: &WithdrawalRequest,
@@ -683,7 +684,7 @@ mod tests {
         let expected_txid = hex::encode(Txid::from_bytes([0xaa; 32]).as_bytes());
         Mock::given(method("POST"))
             .and(path("/tx"))
-            .respond_with(ResponseTemplate::new(200).set_body_string(expected_txid))
+            .respond_with(ResponseTemplate::new(200).set_body_string(expected_txid.clone()))
             .expect(1)
             .mount(&server)
             .await;
@@ -701,7 +702,8 @@ mod tests {
 
         // Should select 50_000 + 30_000 = 80_000
         assert_eq!(prepared.inputs.len(), 2);
-        assert!(prepared.fee_sats > 0);
+        assert_eq!(hex::encode(prepared.txid.as_bytes()), expected_txid);
+        assert_eq!(prepared.fee_sats, ESTIMATED_TX_SIZE * DEFAULT_FEE_RATE);
         // 80_000 in, 60_000 out, so the change is 20_000 less the fee.
         assert!(prepared.change_sats < 20_000);
     }
