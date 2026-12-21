@@ -123,13 +123,19 @@ impl BitcoinEsploraClient {
             .body(hex::encode(raw_tx))
             .send()
             .await
-            .map_err(|error| ChainError::Unavailable(format!("Esplora broadcast request failed: {error}")))?;
+            .map_err(|error| {
+                ChainError::Unavailable(format!("Esplora broadcast request failed: {error}"))
+            })?;
 
         let status = response.status();
         let body = response
             .text()
             .await
-            .map_err(|error| ChainError::Unavailable(format!("could not read Esplora broadcast response: {error}")))?;
+            .map_err(|error| {
+                ChainError::Unavailable(format!(
+                    "could not read Esplora broadcast response: {error}"
+                ))
+            })?;
         let response_txid = body.trim();
 
         if status.is_success() {
@@ -142,7 +148,10 @@ impl BitcoinEsploraClient {
         }
 
         if status.is_client_error() && is_already_known_transaction(&body) {
-            tracing::info!(txid = %expected_txid, "Bitcoin transaction is already known to Esplora");
+            tracing::info!(
+                txid = %expected_txid,
+                "Bitcoin transaction is already known to Esplora"
+            );
             return Ok(());
         }
 
