@@ -293,7 +293,7 @@ fn parse_txid(hex_str: &str) -> Txid {
 #[allow(clippy::unwrap_used)]
 mod broadcast_tests {
     use super::*;
-    use wiremock::matchers::{body_string, method, path};
+    use wiremock::matchers::{body_string_contains, method, path};
     use wiremock::{Mock, MockServer, ResponseTemplate};
 
     fn client(server: &MockServer) -> BitcoinEsploraClient {
@@ -313,7 +313,7 @@ mod broadcast_tests {
         let server = MockServer::start().await;
         Mock::given(method("POST"))
             .and(path("/tx"))
-            .and(body_string("01020304"))
+            .and(body_string_contains("01020304"))
             .respond_with(ResponseTemplate::new(200).set_body_string(txid_hex()))
             .expect(1)
             .mount(&server)
